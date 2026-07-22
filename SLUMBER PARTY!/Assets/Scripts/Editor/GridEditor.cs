@@ -1,5 +1,4 @@
 // Change 'GridManager' to whatever your actual script name is
-using Unity.Entities.UniversalDelegates;
 using Unity.Multiplayer.Center.NetcodeForGameObjectsExample.DistributedAuthority;
 using UnityEditor;
 using UnityEngine;

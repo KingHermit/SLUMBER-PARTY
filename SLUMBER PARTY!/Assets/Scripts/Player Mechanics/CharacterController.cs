@@ -34,7 +34,7 @@ public abstract class CharacterController : NetworkBehaviour
     public bool isStunned { get; protected set; }
 
     // -- MOVEMENT --
-    [SerializeField] public float playerSpeed { get; private set; }
+    public float playerSpeed { get; private set; }
     public Vector2 moveDirection { get; protected set; }
 
     public NetworkVariable<Vector2> MoveDirection =
