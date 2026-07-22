@@ -43,7 +43,8 @@ namespace SLUMBER_PARTY.LobbyUtils
                 return;
             }
 
-            Instance = this; 
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
         }
 
         #region SIGN IN
@@ -131,7 +132,7 @@ namespace SLUMBER_PARTY.LobbyUtils
         private async void SetSession(ISession sesh)
         {
             joinedSession = sesh;
-            await joinedSession.RefreshAsync();
+            //await joinedSession.RefreshAsync();
             OnSessionUpdated?.Invoke();
         }
 
@@ -370,12 +371,12 @@ namespace SLUMBER_PARTY.LobbyUtils
         }
 
 
-        public async void StartGame()
+        public async void StartGame() // HEY! Clients can't connect to host session for some odd reason.
         {
-            try
-            {
-                if (!IsSessionHost()) return;
-
+            try 
+            {   // whenever they try to, they do so *briefly*,
+                // and then disconnect because the network manager failed to start.
+                // so the task gets cancelled! the task of trying to connect to the session.
                 var hostInterface = hostSession.AsHost();
                 if (hostInterface == null) { return; }
 
@@ -385,7 +386,6 @@ namespace SLUMBER_PARTY.LobbyUtils
 
                 if (NetworkManager.Singleton.IsServer)
                 {
-
                     while (NetworkManager.Singleton.ConnectedClients.Count < hostSession.PlayerCount - 1)
                     {
                         Debug.Log($"{NetworkManager.Singleton.ConnectedClients.Count} / {hostSession.PlayerCount} clients connected...");
@@ -412,7 +412,7 @@ namespace SLUMBER_PARTY.LobbyUtils
                     }
 
                     Debug.Log("Clients ready! Moving to Game Scene...");
-                    NetworkManager.Singleton.SceneManager.LoadScene(SceneID.CharacterSelect.ToString(), LoadSceneMode.Single); // not going to scene...?
+                    NetworkManager.Singleton.SceneManager.LoadScene(SceneID.CharacterSelect.ToString(), LoadSceneMode.Single);
                 }
             }
             catch (Exception e)
@@ -466,12 +466,28 @@ namespace SLUMBER_PARTY.LobbyUtils
             //}
             #endregion OLD RELAY CODE
 
+
+            //var playerProperties = await GetPlayerProperties();
+
+            //var joinSessionOptions = new JoinSessionOptions
+            //{
+            //    PlayerProperties = playerProperties,
+            //};
+
             // handles finding the lobby, joining the relay, and starting the client
+            //var session = await MultiplayerService.Instance.JoinSessionByCodeAsync(sessionCode, joinSessionOptions);
             var session = await MultiplayerService.Instance.JoinSessionByCodeAsync(sessionCode);
-            //await session.SaveCurrentPlayerDataAsync();
 
             SetSession(session);
             PrintPlayers();
+        }
+
+        async Task<Dictionary<string, PlayerProperty>> GetPlayerProperties()
+        {
+            var playerName = AuthenticationService.Instance.GetPlayerNameAsync().Result;
+            var playerNameProperty = new PlayerProperty(playerName, VisibilityPropertyOptions.Member);
+            var playerProperties = new Dictionary<string, PlayerProperty> { { "m_playerName", playerNameProperty } };
+            return playerProperties;
         }
 
         private void PrintPlayers()

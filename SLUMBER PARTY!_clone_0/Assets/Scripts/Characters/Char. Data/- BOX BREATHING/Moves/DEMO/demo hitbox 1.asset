@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 521df26d1a4044f458b9e856080f4441, type: 3}
-  m_Name: pummel hitbox 2
+  m_Name: demo hitbox 1
   m_EditorClassIdentifier: 
   HitboxPrefab: {fileID: 7772521714874919871, guid: 9b2f24c172e74924ab735f0d294d75a3, type: 3}
   offset: {x: 1, y: 0}
@@ -18,8 +18,8 @@ MonoBehaviour:
   startFrame: 4
   endFrame: 10
   hitstunDuration: 1
-  hitstopDuration: 0.1
-  damage: 7
-  direction: {x: 1, y: 8}
-  knockbackForce: 10
+  hitstopDuration: 0.222
+  damage: 100
+  direction: {x: 0, y: 100}
+  knockbackForce: 101
   audio: {fileID: 8300000, guid: 3ffe18194d9c0ee44b26a7b70c1679e5, type: 3}

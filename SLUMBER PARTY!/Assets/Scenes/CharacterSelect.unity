@@ -2130,8 +2130,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1406939756}
-        m_TargetAssemblyTypeName: UI_SceneButtons, Assembly-CSharp
-        m_MethodName: LoadStage
+        m_TargetAssemblyTypeName: SLUMBER_PARTY.LobbyUtils.UI_SceneButtons, Assembly-CSharp
+        m_MethodName: LoadTestingGrounds
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

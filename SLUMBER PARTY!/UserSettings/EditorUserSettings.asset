@@ -23,6 +23,12 @@ EditorUserSettings:
     Journaling:
       value: 184c
       flags: 0
+    QuickInstaller_com.unity.purchasing_installRecorded:
+      value: 2550581500
+      flags: 0
+    QuickInstaller_com.unity.services.levelplay_installRecorded:
+      value: 2550581500
+      flags: 0
     RecentlyUsedSceneGuid-0:
       value: 5b520d0503545b0d0c0c0a2715770748154f4d2c7d7d7e627a7d4a35b4e1646a
       flags: 0
@@ -36,16 +42,16 @@ EditorUserSettings:
       value: 540552035d06510f090c5d2013735944104e4d7329797163757f4b31b1b7646e
       flags: 0
     RecentlyUsedSceneGuid-4:
-      value: 050956045503585e545d087543720a4410161a78292b7e357d784f35b3e26369
-      flags: 0
-    RecentlyUsedSceneGuid-5:
       value: 51050402010d580d550b5e241627594442164a2c7f2e27367d7d1c6ab5b8366c
       flags: 0
+    RecentlyUsedSceneGuid-5:
+      value: 050956045503585e545d087543720a4410161a78292b7e357d784f35b3e26369
+      flags: 0
     RecentlyUsedSceneGuid-6:
-      value: 5052575604050a035a5d5b7348765a44414f4b7a7e2d70682e2a4d36e4b76261
+      value: 5b570d5e5506510a0e080f7513730b44154f41787e702269287b1967b7b4653b
       flags: 0
     RecentlyUsedSceneGuid-7:
-      value: 5b570d5e5506510a0e080f7513730b44154f41787e702269287b1967b7b4653b
+      value: 5052575604050a035a5d5b7348765a44414f4b7a7e2d70682e2a4d36e4b76261
       flags: 0
     RecentlyUsedSceneGuid-8:
       value: 530802035c53085f5c0d592713200e44424f40297f2923647b2b4531e7b6653e

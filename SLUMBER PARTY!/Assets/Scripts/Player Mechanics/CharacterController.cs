@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Diagnostics;
+using UnityEngine.SceneManagement;
 
 
 [SelectionBase]
@@ -67,6 +68,14 @@ public abstract class CharacterController : NetworkBehaviour
         animator = GetComponent<Animator>();
         audioSource = GetComponent<AudioSource>();
 
+        //rb.simulated = false;
+        //GetComponent<SpriteRenderer>().enabled = false;  // not 'active' until in main game scene
+        //if (GameManager.instance.currentScene == SceneID.Stage || GameManager.instance.currentScene == SceneID.TestingGrounds)
+        //{
+        //    rb.simulated = true;
+        //    GetComponent<SpriteRenderer>().enabled = true;
+        //}
+
         stateMachine = GetComponent<CharacterStateMachine>();
 
         foreach (var hb in GetComponentsInChildren<HurtboxController>())
@@ -74,6 +83,20 @@ public abstract class CharacterController : NetworkBehaviour
 
         animOverride = new AnimatorOverrideController(animator.runtimeAnimatorController);
         animator.runtimeAnimatorController = animOverride;
+    }
+
+    void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnStageLoaded;
+    }
+
+    void OnStageLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (GameManager.instance.currentScene == SceneID.Stage || GameManager.instance.currentScene == SceneID.TestingGrounds)
+        {
+            rb.simulated = true;
+            GetComponent<SpriteRenderer>().enabled = true;
+        }
     }
 
     protected virtual void Start()
