@@ -150,42 +150,6 @@ namespace SLUMBER_PARTY.LobbyUtils
             OnSessionsListUpdated?.Invoke();
         }
 
-        //public async void CreateLobby(string name)
-        //{
-        //    try
-        //    {
-        //        string lobbyName = name;
-        //        int maxPlayers = 4;
-
-        //        CreateLobbyOptions lobbyOptions = new CreateLobbyOptions
-        //        {
-        //            IsPrivate = false,
-        //            Player = GetPlayer(),
-        //            Data = new Dictionary<string, DataObject>
-        //            {
-        //                { "Map", new DataObject(DataObject.VisibilityOptions.Public, "Pillow Fort") },
-        //                { "GameState", new DataObject(DataObject.VisibilityOptions.Public, "Waiting") },
-        //            }
-        //        };
-
-        //        Lobby lobby = await LobbyService.Instance.CreateLobbyAsync(lobbyName, maxPlayers, lobbyOptions);
-
-        //        hostSession = lobby;
-        //        SetSession(lobby);
-
-        //        OnSessionsListUpdated?.Invoke();
-
-        //        //Debug.Log("Created Lobby! " + lobby.Name + " " + lobby.MaxPlayers + " " + lobby.Id + " " + lobby.LobbyCode);
-        //        PrintPlayers(hostSession);
-
-        //    }
-        //    catch (RelayServiceException e)
-        //    {
-        //        Debug.Log(e.Message);
-        //    }
-
-        //}
-
         public async Task<IList<ISessionInfo>> ListSessionsAsync()
         {
             #region OLD LOBBY CRAP
@@ -239,30 +203,6 @@ namespace SLUMBER_PARTY.LobbyUtils
             }
         }
 
-        public async void JoinSessionByCode(string lobbyCode)
-        {
-            #region OLD LOBBY CRAP
-            //try
-            //{
-            //    JoinLobbyByCodeOptions joinLobbyByCodeOptions = new JoinLobbyByCodeOptions
-            //    {
-            //        Player = GetPlayer()
-            //    };
-
-            //    Lobby lobby = await LobbyService.Instance.JoinLobbyByCodeAsync(lobbyCode, joinLobbyByCodeOptions);
-            //    SetSession(lobby);
-
-            //    Debug.Log($"Joined {joinedSession.Name} with code: {lobbyCode}");
-
-            //    PrintPlayers(lobby);
-            //}
-            //catch (LobbyServiceException e)
-            //{
-            //    Debug.Log(e.Message);
-            //} 
-            #endregion OLD LOBBY CRAP
-        }
-
         public async void QuickJoinLobby()
         {
             try
@@ -300,51 +240,6 @@ namespace SLUMBER_PARTY.LobbyUtils
         {
             if (IsSessionHost()) return;
 
-            #region OLD RELAY CODE
-
-            #region SET RELAY ALLOCATION & CONFIGURE
-            //Allocation allocation = await RelayService.Instance.CreateAllocationAsync(hostSession.MaxPlayers);
-            //string relayJoinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
-
-            //var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-
-            //transport.SetRelayServerData(
-            //    allocation.RelayServer.IpV4,
-            //    (ushort)allocation.RelayServer.Port,
-            //    allocation.AllocationIdBytes,
-            //    allocation.Key,
-            //    allocation.ConnectionData
-            //);
-
-            ////NetworkManager.Singleton.GetComponent<UnityTransport>().SetRelayServerData(AllocationUtils.ToRelayServerData(allocation, "udp"));
-            //NetworkManager.Singleton.StartHost();
-
-            #endregion SET RELAY ALLOCATION & CONFIGURE
-
-            #region THE LOBBY IS STARTING
-
-            //var lobbyOptions = new UpdateLobbyOptions
-            //{
-            //    Data = new Dictionary<string, DataObject>
-            //    {
-            //        { "GameState", new DataObject(
-            //                visibility: DataObject.VisibilityOptions.Public,
-            //                value: "Starting"
-            //            )
-            //        },
-
-            //        { "RelayJoinCode", new DataObject(
-            //                visibility: DataObject.VisibilityOptions.Public,
-            //                value:relayJoinCode)
-            //            }
-            //    }
-            //};
-
-            //await LobbyService.Instance.UpdateLobbyAsync(hostSession.Id, lobbyOptions);
-
-            #endregion THE LOBBY IS STARTING
-            #endregion OLD RELAY CODE
-
             //handles Auth, Lobby creation, and Relay allocation
             var options = new SessionOptions
             {
@@ -357,9 +252,20 @@ namespace SLUMBER_PARTY.LobbyUtils
                     { "SessionJoinCode", new SessionProperty("", VisibilityPropertyOptions.Public) }
                 }
             }
-            .WithPlayerName(VisibilityPropertyOptions.Public);                             
+            .WithPlayerName(VisibilityPropertyOptions.Public);
+            //.WithRelayNetwork();                             
 
             var session = await MultiplayerService.Instance.CreateSessionAsync(options);
+
+            session.Network.StateChanged += state =>
+            {
+                Debug.Log($"HOST NETWORK STATE CHANGED: {state:G}");
+            };
+
+            session.Network.StartFailed += error =>
+            {
+                Debug.LogError($"HOST NETWORK START FAILED: {error:G}");
+            };
 
             session.AsHost().SetProperty("SessionJoinCode", new SessionProperty(session.Code));
             await session.AsHost().SavePropertiesAsync();
@@ -372,32 +278,54 @@ namespace SLUMBER_PARTY.LobbyUtils
 
         public async void StartGame() // HEY! Clients can't connect to host session for some odd reason.
         {
+            Debug.Log(
+                $"StartGame called. " +
+                $"IsHost={NetworkManager.Singleton.IsHost}, " +
+                $"IsServer={NetworkManager.Singleton.IsServer}, " +
+                $"IsClient={NetworkManager.Singleton.IsClient}, " +
+                $"IsListening={NetworkManager.Singleton.IsListening}"
+            );
+
             try 
-            {   // whenever they try to, they do so *briefly*,
-                // and then disconnect because the network manager failed to start.
-                // so the task gets cancelled! the task of trying to connect to the session.
-                var hostInterface = hostSession.AsHost();
+            {
+                float timeout = 15f;
+                float elapsed = 0f;
+
+                var hostInterface = hostSession.AsHost(); // client end: object reference not set to instsnce of an object
                 if (hostInterface == null) { return; }
 
-                Debug.Log("Starting Relay Network...");
-
+                Debug.Log("STARTING NETWORK FROM STARTGAME");
                 await hostInterface.Network.StartRelayNetworkAsync(new RelayNetworkOptions { });
 
                 if (NetworkManager.Singleton.IsServer)
                 {
-                    while (NetworkManager.Singleton.ConnectedClients.Count < hostSession.PlayerCount - 1)
+                    while (NetworkManager.Singleton.ConnectedClients.Count < hostSession.PlayerCount)
                     {
-                        Debug.Log($"{NetworkManager.Singleton.ConnectedClients.Count} / {hostSession.PlayerCount} clients connected...");
+                        Debug.Log(
+                            $"{NetworkManager.Singleton.ConnectedClients.Count} / " +
+                            $"{hostSession.PlayerCount} clients connected..."
+                        );
+
                         await Task.Delay(100);
+                        elapsed += 0.1f;
+
+                        if (elapsed >= timeout)
+                        {
+                            Debug.LogError("Timed out waiting for all clients to connect.");
+                            return;
+                        }
                     }
 
+
                     bool allClientsReady = false;
-                    while (!allClientsReady)
-                    {
+
+                    while (!allClientsReady) {
+
                         allClientsReady = true;
+
                         foreach (NetworkClient client in NetworkManager.Singleton.ConnectedClients.Values)
                         {
-                            if (!client.PlayerObject.IsSpawned)
+                            if (client.PlayerObject == null || !client.PlayerObject.IsSpawned)
                             {
                                 allClientsReady = false;
                                 break;
@@ -409,6 +337,7 @@ namespace SLUMBER_PARTY.LobbyUtils
                             await Task.Delay(1000);
                         }
                     }
+                    
 
                     Debug.Log("Clients ready! Moving to Game Scene...");
                     NetworkManager.Singleton.SceneManager.LoadScene(SceneID.CharacterSelect.ToString(), LoadSceneMode.Single);
@@ -417,67 +346,39 @@ namespace SLUMBER_PARTY.LobbyUtils
             catch (Exception e)
             {
 
-                Debug.Log(e.Message);
+                Debug.LogException(e);
             }
         }
 
 
         public async void JoinGameSession(string sessionCode)
         {
-            #region OLD RELAY CODE
-            //try
-            //{
-            //    var nm = NetworkManager.Singleton;
-
-            //    if (nm.IsListening || nm.IsConnectedClient || nm.IsHost)
-            //    {
-            //        nm.Shutdown();
-            //        // Wait until it's actually not listening anymore
-            //        while (nm.ShutdownInProgress) await Task.Yield();
-            //    }
-
-            //    #region SET RELAY ALLOCATION & CONFIGURE
-            //    JoinAllocation joinAllocation = await RelayService.Instance.JoinAllocationAsync(relayCode);
-
-            //    var transport = nm.GetComponent<UnityTransport>();
-
-            //    transport.SetRelayServerData(
-            //        joinAllocation.RelayServer.IpV4,
-            //        0,
-            //        joinAllocation.AllocationIdBytes,
-            //        joinAllocation.Key,
-            //        joinAllocation.ConnectionData,
-            //        joinAllocation.HostConnectionData,
-            //        false
-            //    );
-
-            //    //transport.SetRelayServerData(AllocationUtils.ToRelayServerData(joinAllocation, "udp")); // causing error...
-            //    #endregion SET RELAY ALLOCATION & CONFIGURE
-
-            //    if (!nm.StartClient())
-            //    {
-            //        Debug.LogError("Failed to start NetworkManager Client.");
-            //    }
-            //}
-            //catch (Exception e)
-            //{
-            //    Debug.Log($"Join error: {e.Message}");
-            //}
-            #endregion OLD RELAY CODE
-
-
-            //var playerProperties = await GetPlayerProperties();
-
-            //var joinSessionOptions = new JoinSessionOptions
-            //{
-            //    PlayerProperties = playerProperties,
-            //};
 
             // handles finding the lobby, joining the relay, and starting the client
-            //var session = await MultiplayerService.Instance.JoinSessionByCodeAsync(sessionCode, joinSessionOptions);
+            Debug.Log("CLIENT: Joining session...");
             var session = await MultiplayerService.Instance.JoinSessionByCodeAsync(sessionCode);
 
+            Debug.Log($"CLIENT: Joined session {session.Id}");
+            Debug.Log($"CLIENT: Initial network state = {session.Network.State:G}");
+
+            session.Network.StateChanged += state =>
+            {
+                Debug.Log($"CLIENT: NETWORK STATE CHANGED → {state:G}");
+
+                Debug.Log(
+                    $"CLIENT: NGO IsClient={NetworkManager.Singleton.IsClient}, " +
+                    $"IsListening={NetworkManager.Singleton.IsListening}, " +
+                    $"IsServer={NetworkManager.Singleton.IsServer}"
+                );
+            };
+
+            session.Network.StartFailed += error =>
+            {
+                Debug.LogError($"CLIENT: NETWORK START FAILED → {error}");
+            };
+
             SetSession(session);
+            OnSessionsListUpdated?.Invoke();
             PrintPlayers();
         }
 

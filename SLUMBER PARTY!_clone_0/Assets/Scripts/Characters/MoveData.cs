@@ -18,6 +18,7 @@ public class MoveData : ScriptableObject
     [Header("Hitboxes")]
     public HitboxData[] hitboxes;
 
-    [Header("Etc.")]
+    [Header("Movement")]
     public bool canMove = true;
+    public Vector2[] movements;
 }

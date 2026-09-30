@@ -6,6 +6,7 @@ using Unity.Cinemachine;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class PlayerController : CharacterController
 {
@@ -150,6 +151,16 @@ public class PlayerController : CharacterController
 
             stateMachine.CurrentAttackIndex.OnValueChanged += (oldIdx, newIdx) 
                 => OnStateChange(stateMachine.CurrentStateID.Value, newIdx);
+        }
+
+        if (!SceneManager.GetActiveScene().Equals("TestingGrounds"))
+        {
+            GetComponent<SpriteRenderer>().enabled = false;
+            rb.bodyType = RigidbodyType2D.Static;
+        } else
+        {
+            GetComponent<SpriteRenderer>().enabled = true;
+            rb.bodyType = RigidbodyType2D.Dynamic;
         }
     }
 

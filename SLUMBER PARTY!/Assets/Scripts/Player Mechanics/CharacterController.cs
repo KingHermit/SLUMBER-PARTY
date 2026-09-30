@@ -68,14 +68,6 @@ public abstract class CharacterController : NetworkBehaviour
         animator = GetComponent<Animator>();
         audioSource = GetComponent<AudioSource>();
 
-        //rb.simulated = false;
-        //GetComponent<SpriteRenderer>().enabled = false;  // not 'active' until in main game scene
-        //if (GameManager.instance.currentScene == SceneID.Stage || GameManager.instance.currentScene == SceneID.TestingGrounds)
-        //{
-        //    rb.simulated = true;
-        //    GetComponent<SpriteRenderer>().enabled = true;
-        //}
-
         stateMachine = GetComponent<CharacterStateMachine>();
 
         foreach (var hb in GetComponentsInChildren<HurtboxController>())

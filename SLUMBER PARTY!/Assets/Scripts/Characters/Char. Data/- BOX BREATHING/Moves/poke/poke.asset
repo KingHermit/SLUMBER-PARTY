@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15dd1430358ca2d45ba991aad45a4dee, type: 3}
   m_Name: poke
   m_EditorClassIdentifier: 
+  MoveID: 0
   moveName: poke
   type: Light
   startup: 0
@@ -21,3 +22,4 @@ MonoBehaviour:
   hitboxes:
   - {fileID: 11400000, guid: bd6ef63ac11d02342b2d9fe76797c542, type: 2}
   canMove: 1
+  movements: []

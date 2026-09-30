@@ -28,7 +28,7 @@ public class SessionListDisplay : MonoBehaviour
     {
         var sessions = TestSessionManager.Instance.availableSessions;
 
-        if (sessions.Count == 0) return;
+        if (sessions.Count == 0) return; // hmmm
 
         for (int i = 0; i < lobbyCards.Length - 1; i++)
         {
