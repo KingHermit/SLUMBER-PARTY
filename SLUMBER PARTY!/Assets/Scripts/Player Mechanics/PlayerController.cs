@@ -23,7 +23,6 @@ public class PlayerController : CharacterController
     protected override void Awake()
     {
         base.Awake();
-
         
         hitboxParent = transform.Find("HITBOXES");
 
@@ -40,12 +39,37 @@ public class PlayerController : CharacterController
         stateMachine.Initialize(StateID.Idle, stateMap);
     }
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    #region -- INIT
     protected override void Start()
     {
         base.Start();
         input = GetComponent<PlayerInput>();
         Debug.Log("Character reporting for duty: " + data.name);
+    }
+
+    void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnStageLoaded;
+    }
+
+    void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnStageLoaded;
+    }
+
+    void OnStageLoaded(Scene scene, LoadSceneMode mode)
+    {
+        UpdatePlayerState(scene);
+    }
+
+    void UpdatePlayerState(Scene scene)
+    {
+        bool inTesting = scene.name == "TestingGrounds";
+
+        GetComponent<SpriteRenderer>().enabled = inTesting;
+        rb.bodyType = inTesting
+            ? RigidbodyType2D.Dynamic
+            : RigidbodyType2D.Static;
     }
 
     private IEnumerator FallThroughPlatform()
@@ -70,6 +94,8 @@ public class PlayerController : CharacterController
             return hit.collider.GetComponent<PlatformEffector2D>();
         return null;
     }
+
+    #endregion --INIT
 
     // -- STATE INTENT --
     #region STATE INTENT
@@ -135,12 +161,6 @@ public class PlayerController : CharacterController
     #region NETWORKING
     public override void OnNetworkSpawn()
     {
-        //if (GameManager.instance.currentScene == SceneID.Stage ||
-        //    GameManager.instance.currentScene == SceneID.TestingGrounds)
-        //{
-        //    ApplyCharacter(selectedChar);
-        //}
-
         input.enabled = IsOwner;
         cinemaCam.SetActive(IsOwner);
 
@@ -153,20 +173,7 @@ public class PlayerController : CharacterController
                 => OnStateChange(stateMachine.CurrentStateID.Value, newIdx);
         }
 
-        if (!SceneManager.GetActiveScene().Equals("TestingGrounds"))
-        {
-            GetComponent<SpriteRenderer>().enabled = false;
-            rb.bodyType = RigidbodyType2D.Static;
-        } else
-        {
-            GetComponent<SpriteRenderer>().enabled = true;
-            rb.bodyType = RigidbodyType2D.Dynamic;
-        }
-    }
-
-    private void SpawnCharacter()
-    {
-
+        UpdatePlayerState(SceneManager.GetActiveScene());
     }
 
     private void ApplyCharacter(int selectedID)

@@ -37,6 +37,11 @@ namespace SLUMBER_PARTY.LobbyUtils
         {
             GameManager.instance.ChangeGameScene(SceneID.TestingGrounds);
         }
+
+        public void LoadTestsSingle()
+        {
+            TestSessionManager.Instance.StartGameSingle();
+        }
     }
 }
 

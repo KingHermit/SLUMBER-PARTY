@@ -77,20 +77,6 @@ public abstract class CharacterController : NetworkBehaviour
         animator.runtimeAnimatorController = animOverride;
     }
 
-    void OnEnable()
-    {
-        SceneManager.sceneLoaded += OnStageLoaded;
-    }
-
-    void OnStageLoaded(Scene scene, LoadSceneMode mode)
-    {
-        if (GameManager.instance.currentScene == SceneID.Stage || GameManager.instance.currentScene == SceneID.TestingGrounds)
-        {
-            rb.simulated = true;
-            GetComponent<SpriteRenderer>().enabled = true;
-        }
-    }
-
     protected virtual void Start()
     {
         Health = new NetworkVariable<float>(

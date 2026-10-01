@@ -47,7 +47,7 @@ public class SceneLoader : NetworkBehaviour
 
     private void LoadSceneAllPlayers(int sceneNumber)
     {
-        NetworkManager.SceneManager.LoadScene(SceneUtility.GetScenePathByBuildIndex(sceneNumber), LoadSceneMode.Single);
+        NetworkManager.Singleton.SceneManager.LoadScene(SceneUtility.GetScenePathByBuildIndex(sceneNumber), LoadSceneMode.Single);
         currentScene = SceneManager.GetActiveScene();
     }
 

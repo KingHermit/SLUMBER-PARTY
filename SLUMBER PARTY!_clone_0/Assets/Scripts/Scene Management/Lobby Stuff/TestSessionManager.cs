@@ -1,11 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using Unity.Netcode;
-using Unity.Netcode.Transports.UTP;
-using Unity.Networking.Transport;
-using Unity.Networking.Transport.Relay;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Lobbies;
@@ -275,6 +271,25 @@ namespace SLUMBER_PARTY.LobbyUtils
             PrintPlayers();
         }
 
+        public async void CreateSessionSingle() {
+            var options = new SessionOptions
+            {
+                Name = "Single",
+                MaxPlayers = 1,
+                IsPrivate = false,
+                SessionProperties = new Dictionary<string, SessionProperty>
+                {
+                    { "Map", new SessionProperty("Pillow Fort", VisibilityPropertyOptions.Public) }
+                }
+            }
+            .WithPlayerName(VisibilityPropertyOptions.Public)
+            .WithRelayNetwork();
+
+            var session = await MultiplayerService.Instance.CreateSessionAsync(options);
+            hostSession = session;
+            SetSession(session);
+        }
+
 
         public async void StartGame() // HEY! Clients can't connect to host session for some odd reason.
         {
@@ -316,11 +331,10 @@ namespace SLUMBER_PARTY.LobbyUtils
                         }
                     }
 
-
                     bool allClientsReady = false;
 
-                    while (!allClientsReady) {
-
+                    while (!allClientsReady)
+                    {
                         allClientsReady = true;
 
                         foreach (NetworkClient client in NetworkManager.Singleton.ConnectedClients.Values)
@@ -337,7 +351,6 @@ namespace SLUMBER_PARTY.LobbyUtils
                             await Task.Delay(1000);
                         }
                     }
-                    
 
                     Debug.Log("Clients ready! Moving to Game Scene...");
                     NetworkManager.Singleton.SceneManager.LoadScene(SceneID.CharacterSelect.ToString(), LoadSceneMode.Single);
@@ -345,7 +358,19 @@ namespace SLUMBER_PARTY.LobbyUtils
             }
             catch (Exception e)
             {
+                Debug.LogException(e);
+            }
+        }
 
+        public async void StartGameSingle()
+        {
+            try
+            {
+                CreateSessionSingle();
+                SceneManager.LoadScene(SceneID.TestingGrounds.ToString()); // change to char select when furbished 🫰
+            }
+            catch (Exception e)
+            {
                 Debug.LogException(e);
             }
         }
