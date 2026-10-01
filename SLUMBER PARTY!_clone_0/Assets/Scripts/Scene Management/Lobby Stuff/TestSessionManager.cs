@@ -82,8 +82,7 @@ namespace SLUMBER_PARTY.LobbyUtils
 
         private void Update()
         {
-            //HandleLobbyHeartbeat();
-            //HandleLobbyPollForUpdates();
+
         }
 
         private async void HandleLobbyHeartbeat()
@@ -127,7 +126,6 @@ namespace SLUMBER_PARTY.LobbyUtils
         private async void SetSession(ISession sesh)
         {
             joinedSession = sesh;
-            //await joinedSession.RefreshAsync();
             OnSessionUpdated?.Invoke();
         }
 
@@ -148,38 +146,6 @@ namespace SLUMBER_PARTY.LobbyUtils
 
         public async Task<IList<ISessionInfo>> ListSessionsAsync()
         {
-            #region OLD LOBBY CRAP
-            //try
-            //{
-            //    QueryLobbiesOptions lobbyOptions = new QueryLobbiesOptions
-            //    {
-            //        Count = 10,
-            //        Filters = new List<QueryFilter>{
-            //        new QueryFilter(QueryFilter.FieldOptions.AvailableSlots, "0", QueryFilter.OpOptions.GT)
-            //    },
-            //        Order = new List<QueryOrder>{
-            //        new QueryOrder(false, QueryOrder.FieldOptions.Created)
-            //    }
-            //    };
-
-
-            //    QueryResponse response = await LobbyService.Instance.QueryLobbiesAsync(lobbyOptions);
-
-            //    Debug.Log("Lobbies found: " + response.Results.Count);
-            //    foreach (Lobby lobby in response.Results)
-            //    {
-            //        Debug.Log(lobby.Name + " " + lobby.MaxPlayers);
-            //    }
-
-            //    return response.Results;
-            //}
-            //catch (LobbyServiceException e)
-            //{
-            //    Debug.Log(e.Message);
-            //    return null;
-            //}
-            #endregion OLD LOBBY CRAP
-
             try
             {
                 QuerySessionsOptions options = new QuerySessionsOptions
@@ -222,6 +188,11 @@ namespace SLUMBER_PARTY.LobbyUtils
             return joinedSession != null && joinedSession.IsHost;
         }
 
+        public bool IsInSession()
+        {
+            return joinedSession != null;
+        }
+
         private Player GetPlayer()
         {
             return new Player
@@ -248,8 +219,8 @@ namespace SLUMBER_PARTY.LobbyUtils
                     { "SessionJoinCode", new SessionProperty("", VisibilityPropertyOptions.Public) }
                 }
             }
-            .WithPlayerName(VisibilityPropertyOptions.Public);
-            //.WithRelayNetwork();                             
+            .WithPlayerName(VisibilityPropertyOptions.Public)
+            .WithRelayNetwork();                             
 
             var session = await MultiplayerService.Instance.CreateSessionAsync(options);
 
@@ -303,33 +274,8 @@ namespace SLUMBER_PARTY.LobbyUtils
 
             try 
             {
-                float timeout = 15f;
-                float elapsed = 0f;
-
-                var hostInterface = hostSession.AsHost(); // client end: object reference not set to instsnce of an object
-                if (hostInterface == null) { return; }
-
-                Debug.Log("STARTING NETWORK FROM STARTGAME");
-                await hostInterface.Network.StartRelayNetworkAsync(new RelayNetworkOptions { });
-
                 if (NetworkManager.Singleton.IsServer)
                 {
-                    while (NetworkManager.Singleton.ConnectedClients.Count < hostSession.PlayerCount)
-                    {
-                        Debug.Log(
-                            $"{NetworkManager.Singleton.ConnectedClients.Count} / " +
-                            $"{hostSession.PlayerCount} clients connected..."
-                        );
-
-                        await Task.Delay(100);
-                        elapsed += 0.1f;
-
-                        if (elapsed >= timeout)
-                        {
-                            Debug.LogError("Timed out waiting for all clients to connect.");
-                            return;
-                        }
-                    }
 
                     bool allClientsReady = false;
 
@@ -367,7 +313,7 @@ namespace SLUMBER_PARTY.LobbyUtils
             try
             {
                 CreateSessionSingle();
-                SceneManager.LoadScene(SceneID.TestingGrounds.ToString()); // change to char select when furbished 🫰
+                SceneManager.LoadScene(SceneID.TestingGrounds.ToString());
             }
             catch (Exception e)
             {
@@ -376,35 +322,70 @@ namespace SLUMBER_PARTY.LobbyUtils
         }
 
 
-        public async void JoinGameSession(string sessionCode)
+        public async Task JoinGameSession(string sessionCode)
         {
-
-            // handles finding the lobby, joining the relay, and starting the client
-            Debug.Log("CLIENT: Joining session...");
-            var session = await MultiplayerService.Instance.JoinSessionByCodeAsync(sessionCode);
-
-            Debug.Log($"CLIENT: Joined session {session.Id}");
-            Debug.Log($"CLIENT: Initial network state = {session.Network.State:G}");
-
-            session.Network.StateChanged += state =>
+            try
             {
-                Debug.Log($"CLIENT: NETWORK STATE CHANGED → {state:G}");
-
                 Debug.Log(
-                    $"CLIENT: NGO IsClient={NetworkManager.Singleton.IsClient}, " +
-                    $"IsListening={NetworkManager.Singleton.IsListening}, " +
-                    $"IsServer={NetworkManager.Singleton.IsServer}"
+                $"JoinGameSession called. " +
+                $"IsHost={NetworkManager.Singleton.IsHost}, " +
+                $"IsServer={NetworkManager.Singleton.IsServer}, " +
+                $"IsClient={NetworkManager.Singleton.IsClient}, " +
+                $"IsListening={NetworkManager.Singleton.IsListening}"
                 );
-            };
 
-            session.Network.StartFailed += error =>
+                if (NetworkManager.Singleton.IsClient || NetworkManager.Singleton.IsServer)
+                {
+                    Debug.LogWarning("Cannot join session: NetworkManager is already running active client/server operations.");
+                    return;
+                }
+
+                Debug.Log("CLIENT: Joining session...");
+
+                if (NetworkManager.Singleton.ShutdownInProgress)
+                {
+                    Debug.LogWarning("Network Manager is currently shutting down. Waiting a frame...");
+                    await Task.Yield();
+                }
+
+
+                // handles finding the lobby, joining the relay, and starting the client
+                var session =
+                    await MultiplayerService.Instance.JoinSessionByCodeAsync(sessionCode); // stuck...?
+
+                // check if the session returned null or invalid data before proceeding
+                if (session == null || session.Network == null)
+                {
+                    Debug.LogError("CLIENT: Join succeeded but session or network payload is null!");
+                    return;
+                }
+
+                session.Network.StateChanged += state =>
+                {
+                    Debug.Log($"CLIENT: NETWORK STATE → {state:G}"); // interesting: joiner's network startup sometimes doesn't fail if i pause the game scene.
+                };
+
+                session.Network.StartFailed += error =>
+                {
+                    Debug.LogError($"CLIENT: NETWORK START FAILED → {error:G}");
+                };
+
+                SetSession(session);
+                OnSessionsListUpdated?.Invoke();
+                PrintPlayers();
+
+            }
+            catch (Unity.Services.Multiplayer.SessionException sessionEx)
             {
-                Debug.LogError($"CLIENT: NETWORK START FAILED → {error}");
-            };
-
-            SetSession(session);
-            OnSessionsListUpdated?.Invoke();
-            PrintPlayers();
+                // This will target errors unique to the Unity Multiplayer Package
+                Debug.LogError($"[Session Error] Code: {sessionEx.Error}, Message: {sessionEx.Message}");
+                Debug.LogException(sessionEx);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[JoinGameSession Exception] Failed to join code {sessionCode}");
+                Debug.LogException(e);
+            }
         }
 
         async Task<Dictionary<string, PlayerProperty>> GetPlayerProperties()
@@ -429,8 +410,6 @@ namespace SLUMBER_PARTY.LobbyUtils
                 Debug.Log($"{player.Id} | {player.GetPlayerName()} | {session.Properties["Map"].Value}");
             }
         }
-
-        // write update lobby method later
 
         private async void LeaveSession()
         {

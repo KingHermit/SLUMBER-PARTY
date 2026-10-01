@@ -18,7 +18,7 @@ public class SessionFunks : MonoBehaviour
 
     private void updateButton()
     {
-        if (!TestSessionManager.Instance.IsSessionHost())
+        if (!TestSessionManager.Instance.IsSessionHost() || !TestSessionManager.Instance.IsInSession())
             m_startButton.interactable = false;
         else
             m_startButton.interactable = true;
