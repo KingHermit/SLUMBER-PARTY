@@ -1,8 +1,9 @@
+using Combat;
 using System.Collections.Generic;
+using System.Linq;
 using Unity.VisualScripting;
 using UnityEngine;
 using static UnityEngine.Rendering.DebugUI;
-using Combat;
 
 public class AttackState : CharacterState
 {
@@ -19,6 +20,10 @@ public class AttackState : CharacterState
 
     private List<HitboxController> activeHitboxes = new List<HitboxController>();
     private Dictionary<HitboxData, bool> spawned = new Dictionary<HitboxData, bool>();
+
+    private HashSet<AttackMovement> activeMovements = new HashSet<AttackMovement>();
+
+    private HashSet<AttackMovement> executed = new HashSet<AttackMovement>();
 
     public AttackState(CharacterController controller, CharacterStateMachine stateMachine)
         : base(controller, stateMachine) { }
@@ -54,7 +59,8 @@ public class AttackState : CharacterState
         recovery = FrameToSeconds(m_MoveData.recovery);
         endTime = start + active + recovery;
 
-        // Debug.Log($"{controller.name} attacking: {m_MoveData.moveName}, duration ~= {endTime} seconds, active hitboxes = {m_MoveData.hitboxes.Length}");
+        activeMovements.Clear();
+        executed.Clear();
 
         timer = 0;
     }
@@ -62,7 +68,7 @@ public class AttackState : CharacterState
     // Called ONCE when exiting the state
     public override void Exit()
     {
-        DespawnHitboxes(); // Just in case
+        DespawnHitboxes();
         controller.setAttackFalse();
         timer = 0;
 
@@ -75,17 +81,15 @@ public class AttackState : CharacterState
     {
         timer += Time.deltaTime;
 
+        UpdateMovements();
+
         // startup -> active (Enter Active Frame Duration)
         if (timer >= start && timer < start + active)
         {
-            if (activeHitboxes.Count == 0)
-            {
-                SpawnHitboxes();
-                return;
-            }
+            SpawnHitboxes();
             DespawnHitboxes();
         }
-
+        
         if (timer >= endTime)
         {
             if (!controller.isGrounded())
@@ -105,21 +109,38 @@ public class AttackState : CharacterState
     // Called every physics frame
     public override void UpdatePhysics()
     {
-
         // check if current frame is an active frame
 
         // slightly halt movement while attacking
 
+        if (activeMovements.Count > 0)
+        {
+            var movement = activeMovements.First();
+            Vector2 velocity = movement.velocity;
+
+            if (movement.relativeToFacing)
+            {
+                velocity.x *= controller.facing;
+            }
+
+            controller.rb.linearVelocity = movement.velocity;
+            return;
+        }
+
         if (canMove)
         {
             controller.rb.linearVelocity = new Vector2(
-                controller.MoveDirection.Value.x * (controller.playerSpeed * 0.8f), // 0.4f change per attack (light, heavy, medium maybe?)
+                controller.MoveDirection.Value.x *
+                (controller.playerSpeed * 0.8f),
                 controller.rb.linearVelocity.y
             );
-        } else
+        }
+        else
         {
-            controller.rb.linearVelocity = new Vector2(0,
-                controller.rb.linearVelocity.y);
+            controller.rb.linearVelocity = new Vector2(
+                0,
+                controller.rb.linearVelocity.y
+            );
         }
     }
 
@@ -138,8 +159,7 @@ public class AttackState : CharacterState
             if (!spawned[hb] && timer >= startTime) // if current frame is hitbox's startFrame, instantiate
             {
                 spawned[hb] = true;
-                GameObject hitbox = GameObject.Instantiate(hb.HitboxPrefab, controller.hitboxParent); // create hitbox item
-                //hitbox.transform.SetParent();
+                GameObject hitbox = GameObject.Instantiate(hb.HitboxPrefab, controller.hitboxParent);
 
                 var hb_controller = hitbox.GetComponent<HitboxController>();
 
@@ -165,6 +185,24 @@ public class AttackState : CharacterState
                 GameObject.Destroy(hb.gameObject);
 
                 activeHitboxes.RemoveAt(i);
+            }
+        }
+    }
+
+    private void UpdateMovements()
+    {
+        foreach (var movement in m_MoveData.movements)
+        {
+            float moveStart = start + FrameToSeconds(movement.startFrame);
+            float moveEnd = moveStart + FrameToSeconds(movement.duration);
+
+            if (timer >= moveStart && timer < moveEnd)
+            {
+
+                activeMovements.Add(movement);
+            } else
+            {
+                activeMovements.Remove(movement);
             }
         }
     }

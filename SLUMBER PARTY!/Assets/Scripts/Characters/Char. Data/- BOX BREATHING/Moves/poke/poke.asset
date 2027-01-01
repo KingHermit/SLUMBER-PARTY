@@ -22,4 +22,8 @@ MonoBehaviour:
   hitboxes:
   - {fileID: 11400000, guid: bd6ef63ac11d02342b2d9fe76797c542, type: 2}
   canMove: 1
-  movements: []
+  movements:
+  - startFrame: 0
+    duration: 2
+    velocity: {x: 5, y: 0}
+    relativeToFacing: 1

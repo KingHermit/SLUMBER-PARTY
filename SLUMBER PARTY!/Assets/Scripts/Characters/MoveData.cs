@@ -20,5 +20,5 @@ public class MoveData : ScriptableObject
 
     [Header("Movement")]
     public bool canMove = true;
-    public Vector2[] movements;
+    public AttackMovement[] movements;
 }

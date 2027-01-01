@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15dd1430358ca2d45ba991aad45a4dee, type: 3}
   m_Name: flurry
   m_EditorClassIdentifier: 
+  MoveID: 0
   moveName: flurry
   type: medium
   startup: 3
@@ -25,3 +26,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4c18c231575085e4f8a4e41b21344422, type: 2}
   - {fileID: 11400000, guid: ac854ea02d2ad2c4ab81de3320b6bead, type: 2}
   canMove: 1
+  movements: []
