@@ -30,15 +30,18 @@ public class AttackState : CharacterState
 
     public override void SetMove(int moveIndex)
     {
-        this.m_MoveData = controller.data.moves[moveIndex];
-        canMove = this.m_MoveData.canMove;
+        m_MoveData = controller.data.moves[moveIndex];
+        canMove = m_MoveData.canMove;
 
-        if (!controller.isGrounded())
+        if (!controller.isGrounded()
+            && this.m_MoveData.aerial != null)
         {
             controller.animator.SetBool("notGrounded", true);
-            //Debug.Log("I'm in the air and also attacking");
+            m_MoveData = m_MoveData.aerial;
+            Debug.Log($"Aerial: {m_MoveData.name}");
         }
 
+        m_MoveData = controller.data.moves[moveIndex];
         controller.animator.SetInteger("attackIndex", moveIndex);
     }
 
@@ -121,9 +124,10 @@ public class AttackState : CharacterState
             if (movement.relativeToFacing)
             {
                 velocity.x *= controller.facing;
+                Debug.Log($"Moving!: {velocity}");
             }
 
-            controller.rb.linearVelocity = movement.velocity;
+            controller.rb.linearVelocity = velocity;
             return;
         }
 
@@ -191,6 +195,8 @@ public class AttackState : CharacterState
 
     private void UpdateMovements()
     {
+        if (m_MoveData.movements == null) return;
+
         foreach (var movement in m_MoveData.movements)
         {
             float moveStart = start + FrameToSeconds(movement.startFrame);

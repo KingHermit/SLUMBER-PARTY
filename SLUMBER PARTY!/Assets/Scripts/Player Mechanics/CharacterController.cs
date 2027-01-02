@@ -171,7 +171,6 @@ public abstract class CharacterController : NetworkBehaviour
 
         if (IsOwner)
         {
-            // Debug.Log($"old moveIndex: {this.moveIndex}  |  new moveIndex: {moveIndex}"); // keeps switching back to -1. WHY WHY WHYYYYY
             stateMachine.ChangeState(id, this.moveIndex);
         }
         else if (!IsServer)

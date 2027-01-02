@@ -78,9 +78,9 @@ AnimatorStateMachine:
   m_AnyStateTransitions: []
   m_EntryTransitions: []
   m_StateMachineTransitions:
-  - first: {fileID: -1118865174711871339}
-    second: []
   - first: {fileID: 1249659727554312601}
+    second: []
+  - first: {fileID: -1118865174711871339}
     second: []
   - first: {fileID: 2055841793100837214}
     second: []
@@ -301,7 +301,7 @@ AnimatorStateTransition:
   m_TransitionDuration: 0
   m_TransitionOffset: 0
   m_ExitTime: 0
-  m_HasExitTime: 0
+  m_HasExitTime: 1
   m_HasFixedDuration: 0
   m_InterruptionSource: 0
   m_OrderedInterruption: 1
@@ -476,7 +476,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 0}
+  m_Motion: {fileID: 7400000, guid: dabd6688e843bde4ca300e6af0229eb2, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 
@@ -919,12 +919,12 @@ AnimatorStateMachine:
   m_EntryTransitions:
   - {fileID: 2566321454951431720}
   m_StateMachineTransitions:
-  - first: {fileID: -6592288422424997207}
-    second:
-    - {fileID: -8422391030323329985}
   - first: {fileID: 1826352197867854382}
     second:
     - {fileID: -4200765587202428582}
+  - first: {fileID: -6592288422424997207}
+    second:
+    - {fileID: -8422391030323329985}
   m_StateMachineBehaviours: []
   m_AnyStatePosition: {x: 50, y: 20, z: 0}
   m_EntryPosition: {x: 50, y: 140, z: 0}
@@ -1550,7 +1550,7 @@ AnimatorState:
   m_MirrorParameterActive: 0
   m_CycleOffsetParameterActive: 0
   m_TimeParameterActive: 0
-  m_Motion: {fileID: 0}
+  m_Motion: {fileID: 7400000, guid: fa70d6a1a00685449920d7b054764a20, type: 2}
   m_Tag: 
   m_SpeedParameter: 
   m_MirrorParameter: 

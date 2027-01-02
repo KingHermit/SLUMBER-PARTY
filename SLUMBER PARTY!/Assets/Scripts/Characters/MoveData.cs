@@ -21,4 +21,8 @@ public class MoveData : ScriptableObject
     [Header("Movement")]
     public bool canMove = true;
     public AttackMovement[] movements;
+
+    [Header("Variants")]
+    public MoveData aerial;
+    public MoveData dash;
 }
